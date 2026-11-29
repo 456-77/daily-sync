@@ -4,6 +4,7 @@ import com.dailysync.omofun.OmofunException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -32,6 +33,13 @@ public class GlobalExceptionHandler {
                 .map(f -> f.getField() + ": " + f.getDefaultMessage())
                 .orElse("参数错误");
         return ResponseEntity.badRequest().body(ApiResponse.error(400, msg));
+    }
+
+    /** 请求体不是合法 JSON / 超长（Jackson 字符串上限）/ 分块传输超限：400，别落到 500 满屏堆栈 */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleNotReadable(HttpMessageNotReadableException e) {
+        log.warn("请求体解析失败: {}", e.getMessage());
+        return ResponseEntity.badRequest().body(ApiResponse.error(400, "请求体不是合法 JSON 或超过大小上限"));
     }
 
     /** 缺少必填查询参数（如 sync 接口的 vault）：提示参数名，别落到 500 */

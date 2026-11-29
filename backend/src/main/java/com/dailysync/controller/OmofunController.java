@@ -1,5 +1,6 @@
 package com.dailysync.controller;
 
+import com.dailysync.auth.AdminOnly;
 import com.dailysync.common.ApiResponse;
 import com.dailysync.common.BizException;
 import com.dailysync.dto.OmofunConfigResponse;
@@ -30,13 +31,14 @@ import java.util.List;
 /**
  * OmoFun 播放历史存档接口（M11）。
  *
- * <p>权限：整个 {@code /api/v1/omofun/**} 由 AuthInterceptor 要求 ADMIN——存档是
+ * <p>权限：{@link AdminOnly} 标注的整个控制器由 AuthInterceptor 要求 ADMIN——存档是
  * 单个 OmoFun 账号的全局数据（手机+电脑共用），不能让普通 daily-sync 用户看到。
  *
  * <p>接口形状沿用旧 Rust 网页版（overview/entries/job/config/scheduler/start-job），
  * 只是改成 daily-sync 的 REST 命名与 ApiResponse 信封；前端 api-adapter 负责解包。
  * report/export 返回原始 HTML/JSON（浏览器 Blob 打开），不套信封。
  */
+@AdminOnly
 @RestController
 @RequestMapping("/api/v1/omofun")
 @RequiredArgsConstructor

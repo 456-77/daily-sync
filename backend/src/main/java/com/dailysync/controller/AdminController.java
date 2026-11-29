@@ -1,5 +1,6 @@
 package com.dailysync.controller;
 
+import com.dailysync.auth.AdminOnly;
 import com.dailysync.auth.UserContext;
 import com.dailysync.common.ApiResponse;
 import com.dailysync.common.ClientIp;
@@ -18,10 +19,11 @@ import java.util.List;
 /**
  * 管理员接口：用户列表与管理、全量审计日志。
  *
- * <p>角色校验不在这一层做——{@link com.dailysync.auth.AuthInterceptor} 对
- * /api/v1/admin/** 统一要求 ADMIN 角色，非管理员到这里之前就已被 403 拦下。
+ * <p>角色校验不在这一层做——{@link com.dailysync.auth.AuthInterceptor} 对标注了
+ * {@link AdminOnly} 的控制器统一要求 ADMIN 角色，非管理员到这里之前就已被 403 拦下。
  * 写操作都会记审计，操作者记为当前管理员。
  */
+@AdminOnly
 @RestController
 @RequestMapping("/api/v1/admin")
 @RequiredArgsConstructor

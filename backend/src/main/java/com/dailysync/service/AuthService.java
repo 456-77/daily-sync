@@ -8,6 +8,7 @@ import com.dailysync.entity.RefreshToken;
 import com.dailysync.entity.User;
 import com.dailysync.mapper.RefreshTokenMapper;
 import com.dailysync.mapper.UserMapper;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -20,6 +21,7 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
+import java.util.UUID;
 
 /**
  * 认证服务：注册 / 登录 / 刷新令牌。
@@ -45,6 +47,17 @@ public class AuthService {
 
     @Value("${daily-sync.invite-code:}")
     private String inviteCode;
+
+    /**
+     * 「查无此人」时用来跑一次 BCrypt 的假哈希，启动后随机生成。
+     * 只为抹平两条失败路径的响应时间（防用户名枚举），不可能被任何密码命中。
+     */
+    private String dummyHash;
+
+    @PostConstruct
+    void initDummyHash() {
+        dummyHash = passwordEncoder.encode("dummy-" + UUID.randomUUID());
+    }
 
     /** 注册（配置了邀请码时校验邀请码），成功即签发令牌对，无需再登录。 */
     @Transactional
@@ -82,8 +95,13 @@ public class AuthService {
     private User authenticate(LoginRequest req, String ip) {
         User user = userMapper.selectOne(
                 Wrappers.<User>lambdaQuery().eq(User::getUsername, req.getUsername()));
+        // 用户不存在时也跑一次 BCrypt（随机假哈希）：否则「查无此人」直接返回，
+        // 明显快于「用户存在但密码错」，攻击者能按响应时间差枚举用户名
+        // （2026-11-29 安全审计加固）。话术仍然只有一句，不泄露更多信息。
+        String passwordHash = user == null ? dummyHash : user.getPasswordHash();
+        boolean passwordMatches = passwordEncoder.matches(req.getPassword(), passwordHash);
         // 用户不存在与密码错误返回同一句话，不给撞库者提示
-        if (user == null || !passwordEncoder.matches(req.getPassword(), user.getPasswordHash())) {
+        if (user == null || !passwordMatches) {
             // 审计能确认到用户就带上 userId（密码错）；用户不存在则只记用户名
             auditService.record(user == null ? null : user.getId(), null,
                     AuditService.Action.LOGIN_FAIL, "尝试用户名: " + req.getUsername(), ip);

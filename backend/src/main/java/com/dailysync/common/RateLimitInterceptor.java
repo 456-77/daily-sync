@@ -34,8 +34,12 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 public class RateLimitInterceptor implements HandlerInterceptor {
 
-    /** 网页端的附件下载入口 /api/v1/vaults/{id}/attachments（{id} 是数字主键） */
-    private static final Pattern VAULT_ATTACHMENT = Pattern.compile("^/api/v1/vaults/\\d+/attachments$");
+    /**
+     * 网页端附件下载 / 文件列表入口 /api/v1/vaults/{id}/attachments 与 /files
+     * （{id} 是数字主键；文件页签与缩略图是同一屏流量，见 WebMvcConfig 注释）
+     */
+    private static final Pattern VAULT_ATTACHMENT =
+            Pattern.compile("^/api/v1/vaults/\\d+/(attachments|files)$");
 
     private final RateLimiter rateLimiter;
     private final ClientIp clientIp;
@@ -60,7 +64,10 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         if (!enabled || !(handler instanceof HandlerMethod)) {
             return true;
         }
-        String path = request.getRequestURI();
+        // 必须用解码后的路径：getRequestURI() 是原始串，而路由匹配按解码后的路径进行。
+        // 用原始串分桶时，/api/v1/%61uth/login 会命中登录接口却落进「sync」桶
+        // （120/分钟），把 10/分钟防爆破削成 12 倍（2026-11-29 安全审计）。
+        String path = RequestPaths.decodedPath(request);
         boolean authApi = path.startsWith("/api/v1/auth/");
         boolean attachmentApi = path.startsWith("/api/v1/sync/attachments")
                 || VAULT_ATTACHMENT.matcher(path).matches()

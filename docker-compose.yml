@@ -25,8 +25,6 @@ services:
       # 这是宿主机目录的 bind mount（不是拷贝）：容器里 /app/data 与宿主 /opt/daily-sync/data
       # 是同一份数据，磁盘上只有一份。附件按 <vaultId>/<sha256 前两位>/<sha256> 分层，
       # 所以 du -sh /opt/daily-sync/data/attachments/<vaultId> 就是该仓库的实际占用。
-      # M11：OmoFun 存档的 token/证书/旧 SQLite 放在 /opt/daily-sync/data/omofun/，
-      # 容器内即 /app/data/omofun（OMOFUN_* 路径默认值见 application.yml），不新增卷。
       - /opt/daily-sync/data:/app/data
     extra_hosts:
       # Linux 上把 host.docker.internal 指到宿主机，容器才能访问宿主端口
@@ -48,8 +46,7 @@ services:
       retries: 3
       start_period: 90s
 
-  # 8080 站点边缘反代：/ → daily-sync（M11 起 /omofun/ 也由 Spring Boot 直出，
-  # 不再有指向宿主 8082 的单独 location）
+  # 8080 站点边缘反代：/ → daily-sync（门户/SPA/API/下载全部由 Spring Boot 直出）
   # 配置文件 nginx-default.conf 在 /opt/daily-sync/ 同目录（随 Release 下发，见 deploy/）
   nginx:
     image: nginx:1.27-alpine

@@ -24,7 +24,7 @@ import java.io.IOException;
  *       点开外链（GitHub 等）时默认 Referrer 会把当前地址泄给外站；</li>
  *   <li>CSP 其余两项是最小集：{@code object-src 'none'} 关掉插件对象，
  *       {@code base-uri 'self'} 防注入的 base 标签劫持相对路径。刻意不限制
- *       script/style/img——门户与 OmoFun 页面是内联脚本 + 远程封面图，
+ *       script/style/img——门户静态页是内联脚本 + 内联样式，
  *       收窄这些会直接打坏页面，需要另做一轮 CSP 改造再上。</li>
  * </ul>
  *

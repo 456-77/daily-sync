@@ -7,7 +7,7 @@
 <meta name="description" content="Quick Note：Windows 与 Android 双端 Markdown 笔记，本地纯文件、云端同步。">
 <title>Quick Note · 随手记与云同步</title>
 <link rel="icon" href="./icon.png">
-<link rel="stylesheet" href="/portal.css?v=20261110a">
+<link rel="stylesheet" href="/portal.css?v=20261206a">
 </head>
 <body>
   <div class="bg-grid" aria-hidden="true"></div>
@@ -147,7 +147,7 @@
     <section class="card auth-card" id="login">
       <div class="auth-head">
         <div class="entry-title" id="auth-title">登录 Daily Sync</div>
-        <p class="entry-desc" id="auth-desc">登录一次，云端网页端与工具页共用登录态；我的工具箱仅管理员可用。</p>
+        <p class="entry-desc" id="auth-desc">登录一次，云端网页端与下载中心共用登录态。</p>
       </div>
 
       <form class="auth-form" id="auth-form" autocomplete="on">
@@ -166,7 +166,6 @@
         <span class="auth-user-name">已登录 <b id="auth-username-label"></b></span>
         <span class="auth-role" id="auth-role" hidden></span>
         <a class="btn-primary" href="/app/">进入云端网页端</a>
-        <a class="ghost-link" id="auth-tools-link" href="/mytools/" hidden>我的工具箱 →</a>
         <button class="ghost-link auth-logout" id="auth-logout" type="button">退出登录</button>
       </div>
     </section>
@@ -206,17 +205,6 @@
       </a>
     </section>
 
-    <!-- 更多入口：由 /portal-entries.js 的 PORTAL_ENTRIES 注册表渲染。
-         新增工具/内容页只改那个数组，不再复制卡片 HTML；规范见
-         根目录《门户功能扩展规范.md》。 -->
-    <section class="portal-entries-wrap" id="portal-entries-wrap" hidden>
-      <div class="section-head">
-        <h2>更多入口</h2>
-        <span class="section-hint">工具与内容</span>
-      </div>
-      <div class="portal-entries" id="portal-entries"></div>
-    </section>
-
     <footer class="foot">
       <a href="https://github.com/456-77/quick-note" target="_blank" rel="noreferrer">GitHub · quick-note</a>
       <span>·</span>
@@ -227,7 +215,6 @@
   </main>
 
 <script src="/portal-auth.js?v=20261110a"></script>
-<script src="/portal-entries.js?v=20261110a"></script>
 <script>
 (function () {
   "use strict";
@@ -250,8 +237,8 @@
   // ------------------------------------------------------------------
   // 登录 / 云端入口二合一卡。
   // 登录成功后只更新本卡片（停留主页）；令牌写入 localStorage["daily-sync-auth"]，
-  // 与 /app/ 网页端、/omofun/ 工具页共用，进入那些页面不再重复输入密码。
-  // 角色从 /api/v1/me 实时取，只有 ADMIN 才显示「我的工具箱」快捷入口。
+  // 与 /app/ 网页端共用，进入时不再重复输入密码。
+  // 角色从 /api/v1/me 实时取，展示在卡片上。
   // ------------------------------------------------------------------
   var authForm = document.getElementById("auth-form");
   var authUser = document.getElementById("auth-user");
@@ -263,7 +250,6 @@
   var authFeedback = document.getElementById("auth-feedback");
   var authUsernameLabel = document.getElementById("auth-username-label");
   var authRole = document.getElementById("auth-role");
-  var authToolsLink = document.getElementById("auth-tools-link");
   var authLogout = document.getElementById("auth-logout");
   var roleToken = null;
 
@@ -283,13 +269,12 @@
       if (authForm) authForm.hidden = false;
       if (authUser) authUser.hidden = true;
       if (authTitle) authTitle.textContent = "登录 Daily Sync";
-      if (authDesc) authDesc.textContent = "登录一次，云端网页端与工具页共用登录态；我的工具箱仅管理员可用。";
+      if (authDesc) authDesc.textContent = "登录一次，云端网页端与下载中心共用登录态。";
       if (authRole) {
         authRole.hidden = true;
         authRole.textContent = "";
         authRole.className = "auth-role";
       }
-      if (authToolsLink) authToolsLink.hidden = true;
       roleToken = null;
       return;
     }
@@ -297,7 +282,7 @@
     if (authForm) authForm.hidden = true;
     if (authUser) authUser.hidden = false;
     if (authTitle) authTitle.textContent = "云端网页端";
-    if (authDesc) authDesc.textContent = "在浏览器里浏览已同步的日记、文件与待办；登录态已共享到工具箱与工具页。";
+    if (authDesc) authDesc.textContent = "在浏览器里浏览已同步的日记、文件与待办。";
     if (authUsernameLabel) authUsernameLabel.textContent = auth.username || "（未知用户）";
     loadRole(auth);
   }
@@ -313,7 +298,6 @@
         authRole.textContent = me.role === "ADMIN" ? "管理员" : "普通用户";
         authRole.className = "auth-role " + (me.role === "ADMIN" ? "is-admin" : "is-user");
       }
-      if (authToolsLink) authToolsLink.hidden = me.role !== "ADMIN";
     }).catch(function (err) {
       if (!PortalAuth.getAuth()) {
         setFeedback((err && err.message) || "登录已过期，请重新登录", "error");

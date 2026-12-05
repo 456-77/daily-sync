@@ -53,9 +53,6 @@ public class WebMvcConfig implements WebMvcConfigurer {
      * Spring Boot 的 welcome page 只对根路径自动补 index.html，子目录必须
      * 显式转发；/app（无尾斜杠）先重定向到 /app/ 保持地址规范。
      *
-     * <p>M11：OmoFun 存档页同样需要显式转发（/omofun/ → static/omofun/index.html）；
-     * 页面本身是公开静态资源，数据接口 /api/v1/omofun/** 由 AuthInterceptor 要求 ADMIN。
-     *
      * <p>M12：全部软件安装包页 /downloads/ → static/downloads/index.html，与门户
      * 同属零构建静态页；Dockerfile 的 {@code COPY frontend/portal/} 会连同子目录
      * 一起带进 static 根。
@@ -64,14 +61,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
     public void addViewControllers(ViewControllerRegistry registry) {
         registry.addRedirectViewController("/app", "/app/");
         registry.addViewController("/app/").setViewName("forward:/app/index.html");
-        registry.addRedirectViewController("/omofun", "/omofun/");
-        registry.addViewController("/omofun/").setViewName("forward:/omofun/index.html");
         registry.addRedirectViewController("/downloads", "/downloads/");
         registry.addViewController("/downloads/").setViewName("forward:/downloads/index.html");
-        // my-tools Web 版仪表盘（M12 追加）：同样是零构建静态页，Dockerfile 的
-        // COPY frontend/portal/ 会连同 mytools/ 一起带进 static 根；
-        // 页面路由与数据源说明见 frontend/portal/mytools/app.js 顶部注释
-        registry.addRedirectViewController("/mytools", "/mytools/");
-        registry.addViewController("/mytools/").setViewName("forward:/mytools/index.html");
     }
 }

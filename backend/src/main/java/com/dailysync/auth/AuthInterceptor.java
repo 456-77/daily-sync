@@ -24,9 +24,8 @@ import java.nio.charset.StandardCharsets;
  * （无状态 JWT 一旦签发就管不了，否则要等 accessToken 自然过期才有反应），
  * 二是取到当前角色用于管理员接口的鉴权。users 表很小且走主键，这点开销可忽略。
  *
- * <p>访问控制：AdminController / OmofunController（{@link AdminOnly} 标注）需要 ADMIN 角色，
- * 其余接口只要求账号正常。OmoFun 存档是单个 OmoFun 账号的全局数据（手机+电脑共用），
- * 普通用户不能看到。
+ * <p>访问控制：AdminController（{@link AdminOnly} 标注）需要 ADMIN 角色，
+ * 其余接口只要求账号正常。
  *
  * <p>2026-11-29 安全修复：管理员判定不能再只看原始 URI——{@code getRequestURI()} 未解码，
  * 而 Spring 按解码后的路径路由，{@code /api/v1/%61dmin/users} 会命中管理员接口却绕过了
@@ -38,7 +37,6 @@ import java.nio.charset.StandardCharsets;
 public class AuthInterceptor implements HandlerInterceptor {
 
     private static final String ADMIN_PREFIX = "/api/v1/admin/";
-    private static final String OMOFUN_PREFIX = "/api/v1/omofun/";
     private static final String ROLE_ADMIN = "ADMIN";
 
     private final JwtUtil jwtUtil;
@@ -97,7 +95,7 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
         String path = RequestPaths.decodedPath(request);
-        return path.startsWith(ADMIN_PREFIX) || path.startsWith(OMOFUN_PREFIX);
+        return path.startsWith(ADMIN_PREFIX);
     }
 
     private boolean reject(HttpServletResponse response, int code, String message) throws Exception {

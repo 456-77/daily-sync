@@ -17,12 +17,12 @@ public record SyncPushRequest(
 
     /**
      * @param path    库内相对路径，.md 结尾，无反斜杠 / . / .. 段
-     * @param content 文件全文，≤1MB（按字符数）；deleted=true 时可省略
+     * @param content 文件全文，≤4MB（按字符数，2026-12-14 从 1MB 放宽）；deleted=true 时可省略
      * @param deleted true 表示删除该路径（墓碑）；对同一路径重推内容即复活
      */
     public record Item(
             @NotBlank @Size(max = 255) String path,
-            @Size(max = 1_048_576, message = "单条内容超过 1MB 上限") String content,
+            @Size(max = 4_194_304, message = "单条内容超过 4MB 上限") String content,
             boolean deleted) {
     }
 }

@@ -46,6 +46,7 @@ public class AuditService {
         VAULT_ENCRYPT("开启/更新仓库加密访问"),
         VAULT_UNENCRYPT("关闭仓库加密访问"),
         VAULT_RECOVERY("邮箱验证重置仓库密码"),
+        SMTP_CONFIG("更新邮件发送配置"),
         USER_STATUS_CHANGE("变更用户状态"),
         USER_RESET_PASSWORD("重置用户密码"),
         USER_DELETE("删除用户");

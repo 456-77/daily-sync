@@ -124,6 +124,12 @@ export default function App() {
     localStorage.setItem("daily-sync-vault-id", String(id));
   }, []);
 
+  /** 0.40.24 仓库加密访问：加密仓库的云端是密文，网页端无法解密——提示回客户端查看 */
+  const selectedEncrypted = !!vaults.find((v) => v.id === selectedVault)?.encrypted;
+  const encryptedHint = (
+    <div className="panel empty">🔒 该仓库已开启加密访问，请在 Quick Note 客户端查看</div>
+  );
+
   /** 管理员才多出「管理」页签，拼在导航末尾 */
   const visibleTabs = isAdmin ? [...TABS, { key: "admin" as Tab, label: "管理" }] : TABS;
 
@@ -157,7 +163,7 @@ export default function App() {
               {vaults.length === 0 && <option value="">暂无仓库</option>}
               {vaults.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {v.name}
+                  {v.encrypted ? `🔒 ${v.name}` : v.name}
                 </option>
               ))}
             </select>
@@ -187,21 +193,21 @@ export default function App() {
         </TabPanel>
         <TabPanel active={tab === "records"} opened={opened.has("records")}>
           {selectedVault != null ? (
-            <Records vaultId={selectedVault} />
+            selectedEncrypted ? encryptedHint : <Records vaultId={selectedVault} />
           ) : (
             <div className="panel empty">请先在「仓库」页创建或选择一个仓库</div>
           )}
         </TabPanel>
         <TabPanel active={tab === "files"} opened={opened.has("files")}>
           {selectedVault != null ? (
-            <Files vaultId={selectedVault} />
+            selectedEncrypted ? encryptedHint : <Files vaultId={selectedVault} />
           ) : (
             <div className="panel empty">请先在「仓库」页创建或选择一个仓库</div>
           )}
         </TabPanel>
         <TabPanel active={tab === "todos"} opened={opened.has("todos")}>
           {selectedVault != null ? (
-            <Todos vaultId={selectedVault} />
+            selectedEncrypted ? encryptedHint : <Todos vaultId={selectedVault} />
           ) : (
             <div className="panel empty">请先在「仓库」页创建或选择一个仓库</div>
           )}

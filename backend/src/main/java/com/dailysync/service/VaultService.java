@@ -76,6 +76,7 @@ public class VaultService {
         vault.setUserId(userId);
         vault.setName(trimmed);
         vault.setVersion(0L);
+        vault.setEncrypted(0);
         vault.setCreatedAt(LocalDateTime.now());
         try {
             vaultMapper.insert(vault);
@@ -99,6 +100,29 @@ public class VaultService {
         Vault vault = vaultMapper.selectById(vaultId);
         if (vault == null || !vault.getUserId().equals(userId)) {
             throw new BizException(HttpStatus.NOT_FOUND, "仓库不存在");
+        }
+        return vault;
+    }
+
+    /** 仓库是否开启云端端到端加密（vaults 行不存在按未加密处理）。 */
+    public boolean isEncrypted(Long vaultId) {
+        return isEncrypted(vaultMapper.selectById(vaultId));
+    }
+
+    /** 同上，传已查出的 Vault 对象（免一次查询）。 */
+    public static boolean isEncrypted(Vault vault) {
+        return vault != null && vault.getEncrypted() != null && vault.getEncrypted() == 1;
+    }
+
+    /**
+     * 网页端读取入口（0.40.24「仓库加密访问」）：加密仓库的正文/文件/待办在云端都是
+     * 密文、网页端没有密钥——统一 403 提示去 Quick Note 客户端查看，而不是把密文
+     * 当正文吐给页面（旧版网页端也能看到明确提示）。同步/附件下载通道不走这里。
+     */
+    public Vault ownedVaultForWeb(Long userId, Long vaultId) {
+        Vault vault = ownedVault(userId, vaultId);
+        if (isEncrypted(vault)) {
+            throw new BizException(HttpStatus.FORBIDDEN, "该仓库已开启加密访问，请在 Quick Note 客户端查看");
         }
         return vault;
     }
@@ -184,6 +208,7 @@ public class VaultService {
     }
 
     private VaultResponse toResponse(Vault vault) {
-        return new VaultResponse(vault.getId(), vault.getName(), vault.getVersion(), vault.getCreatedAt());
+        return new VaultResponse(vault.getId(), vault.getName(), vault.getVersion(),
+                isEncrypted(vault), vault.getCreatedAt());
     }
 }

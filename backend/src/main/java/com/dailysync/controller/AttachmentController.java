@@ -136,7 +136,7 @@ public class AttachmentController {
      */
     @GetMapping("/api/v1/vaults/{id}/files")
     public ApiResponse<List<FileInfoResponse>> list(@PathVariable Long id) {
-        vaultService.ownedVault(UserContext.userId(), id);
+        vaultService.ownedVaultForWeb(UserContext.userId(), id);
         return ApiResponse.ok(attachmentService.list(id));
     }
 

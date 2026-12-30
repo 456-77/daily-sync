@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -116,6 +117,24 @@ public class AttachmentService {
             // 删除（tombstone）不拦——旧副本能删是好事
             throw new BizException(HttpStatus.FORBIDDEN, "库内配置文件不参与同步");
         }
+        if (vaultService.isEncrypted(vaultId)) {
+            // 0.40.24 加密仓库（用户需求「仓库进行加密访问」）：附件字节必须是客户端加密的
+            // 密文（以 QNC1 魔数开头）。旧客户端传明文附件会把端到端加密打穿，直接 400
+            // 拦下；先 peek 前 4 字节再 reset 回原流，不影响后续流式落盘。
+            BufferedInputStream buffered = new BufferedInputStream(in, 64);
+            try {
+                buffered.mark(4);
+                byte[] magic = buffered.readNBytes(4);
+                buffered.reset();
+                if (!java.util.Arrays.equals(magic, VaultCrypto.ATTACHMENT_MAGIC)) {
+                    throw new BizException(HttpStatus.BAD_REQUEST,
+                            "该仓库已开启加密访问，附件必须为加密内容（请升级到新版客户端或关闭加密）");
+                }
+            } catch (IOException e) {
+                throw new BizException(HttpStatus.BAD_REQUEST, "读取加密附件失败");
+            }
+            in = buffered;
+        }
         Attachment existing = selectByPath(vaultId, cleanPath);
         // 覆盖同一路径时旧占用的字节会释放，配额按净增量算
         long previous = existing != null && existing.getDeleted() == 0 ? existing.getSize() : 0L;
@@ -181,6 +200,10 @@ public class AttachmentService {
      * 一次取回没有分页的必要，按 path 排序让前端按目录分组时天然有序。
      */
     public List<FileInfoResponse> list(Long vaultId) {
+        if (vaultService.isEncrypted(vaultId)) {
+            // 加密仓库的附件在云端是密文，网页端「文件」页签无法展示（与正文读接口同口径）
+            throw new BizException(HttpStatus.FORBIDDEN, "该仓库已开启加密访问，请在 Quick Note 客户端查看");
+        }
         return attachmentMapper.selectList(Wrappers.<Attachment>lambdaQuery()
                         .eq(Attachment::getVaultId, vaultId)
                         .eq(Attachment::getDeleted, 0)
@@ -226,8 +249,12 @@ public class AttachmentService {
             log.warn("附件元数据存在但磁盘文件缺失 vaultId={} path={} sha256={}", vaultId, row.getPath(), row.getSha256());
             throw new BizException(HttpStatus.NOT_FOUND, "附件文件缺失");
         }
+        // 0.40.24：加密仓库的附件是密文字节——类型一律八位字节流、强制 attachment
+        // 下载（别让浏览器把密文当图片/PDF 内联渲染成乱码），解密交给客户端。
+        boolean encrypted = vaultService.isEncrypted(vaultId);
         return new Blob(row.getPath(), row.getName(), row.getSha256(), row.getSize(),
-                mimeOf(row.getName()), isInline(row.getName()), blob);
+                encrypted ? "application/octet-stream" : mimeOf(row.getName()),
+                !encrypted && isInline(row.getName()), blob, encrypted);
     }
 
     /**
@@ -368,5 +395,5 @@ public class AttachmentService {
 
     /** 待下载的 blob：元数据 + 磁盘位置，由 Controller 组装成响应。inline 决定 Content-Disposition。 */
     public record Blob(String path, String name, String sha256, long size, String contentType,
-                       boolean inline, Path file) {}
+                       boolean inline, Path file, boolean encrypted) {}
 }

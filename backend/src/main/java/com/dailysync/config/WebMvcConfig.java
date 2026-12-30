@@ -38,6 +38,11 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addInterceptor(rateLimitInterceptor)
                 .addPathPatterns("/api/v1/auth/**")
                 .addPathPatterns("/api/v1/sync")
+                // 0.40.24 仓库加密访问：密钥包接口归 sync 桶；两个发验证码入口归 auth 桶
+                //（10/分钟/IP 防刷邮件，见 RateLimitInterceptor 的 authApi 判定）
+                .addPathPatterns("/api/v1/sync/vault-key")
+                .addPathPatterns("/api/v1/me/email/send-code")
+                .addPathPatterns("/api/v1/me/vault-recovery/send-code")
                 .addPathPatterns("/api/v1/sync/attachments")
                 .addPathPatterns("/api/v1/vaults/*/attachments")
                 .addPathPatterns("/api/v1/vaults/*/files")

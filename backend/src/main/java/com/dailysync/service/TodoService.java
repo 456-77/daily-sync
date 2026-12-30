@@ -39,7 +39,7 @@ public class TodoService {
      * <p>错误：400 内容为空或不是合法 JSON；404 仓库不存在或非本人。
      */
     public void save(Long userId, Long vaultId, String content) {
-        vaultService.ownedVault(userId, vaultId);
+        vaultService.ownedVaultForWeb(userId, vaultId);
         if (content == null || content.isBlank()) {
             throw new BizException(HttpStatus.BAD_REQUEST, "待办数据不能为空");
         }

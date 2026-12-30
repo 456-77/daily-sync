@@ -32,6 +32,12 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
+    <!-- 恢复邮箱验证码发信（0.40.24 仓库加密访问）：只用到 JavaMailSenderImpl/MimeMessageHelper，
+         不依赖 Spring Boot 自动配置（未配 SMTP_HOST 时 MailService 自判「未配置」） -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-mail</artifactId>
+    </dependency>
 
     <!-- MyBatis-Plus（Spring Boot 3 专用 starter） -->
     <dependency>

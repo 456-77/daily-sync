@@ -19,6 +19,16 @@ services:
       INVITE_CODE: ${INVITE_CODE:-}
       # 尚未上反向代理时保持 false；将来套 nginx 后改 true（客户端 IP 取 X-Forwarded-For）
       BEHIND_PROXY: ${BEHIND_PROXY:-true}
+      # 0.40.24 仓库加密访问：托管恢复主密钥（服务端加密 recovery_blob）；生产在 .env 配随机串
+      VAULT_MASTER_KEY: ${VAULT_MASTER_KEY:-}
+      # 恢复邮箱验证码的发信 SMTP（.env 配；SMTP_HOST 为空 = 未配置，接口返回 503）
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMTP_SSL: ${SMTP_SSL:-true}
     volumes:
       # 附件 blob 的落盘目录（M7）。不挂这一条的话，附件会写进容器的可写层，
       # 而下一次 docker compose up -d 是重建容器——图片会静默消失（正文在 MySQL 里不受影响）。

@@ -58,3 +58,18 @@ daily-sync:
   # 是否部署在反向代理之后（M6 上云后置 true）：开启后客户端 IP 取 X-Forwarded-For 首段。
   # 直连公网时保持 false——该头可被伪造，盲信会绕过按 IP 的限流
   behind-proxy: ${BEHIND_PROXY:false}
+  # 仓库加密访问（0.40.24）
+  vault:
+    # 托管恢复主密钥：服务端用它加密 recovery_blob（DEK），邮箱验证码通过后可解出。
+    # 生产用环境变量 VAULT_MASTER_KEY 覆盖为 ≥32 字节随机串；换了它旧 recovery_blob 解不开
+    master-key: ${VAULT_MASTER_KEY:}
+  # 恢复邮箱验证码的发信 SMTP（SMTP_HOST 为空 = 未配置，相关接口返回 503 提示）。
+  # 凭据只走服务器 .env，不进仓库。
+  mail:
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:465}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    from: ${SMTP_FROM:}
+    starttls: ${SMTP_STARTTLS:true}
+    ssl: ${SMTP_SSL:true}

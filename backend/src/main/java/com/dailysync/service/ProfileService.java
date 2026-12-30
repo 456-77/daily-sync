@@ -65,17 +65,27 @@ public class ProfileService {
             }
         }
 
+        // 0.40.24 仓库加密访问的恢复邮箱：改邮箱会重置 email_verified——个人资料页
+        // 可以随手改邮箱但未经验证，只有走「发验证码→校验」的绑定流程（EmailRecoveryController）
+        // 才能作为托管恢复的收件地址；这里重置标志避免「改成别人的邮箱即可收恢复码」。
+        boolean emailChanged = !java.util.Objects.equals(email, user.getEmail());
+
         // 先更新内存对象（下面要拿它拼响应），再用 UpdateWrapper 显式写库：
         // MyBatis-Plus 的 updateById 默认忽略 null 字段，那样「把昵称/邮箱清空」
         // 会静默失败——响应体看着是 null，库里其实没改
         user.setUsername(username);
         user.setNickName(nickName);
         user.setEmail(email);
-        userMapper.update(null, Wrappers.<User>lambdaUpdate()
+        var update = Wrappers.<User>lambdaUpdate()
                 .eq(User::getId, userId)
                 .set(User::getUsername, username)
                 .set(User::getNickName, nickName)
-                .set(User::getEmail, email));
+                .set(User::getEmail, email);
+        if (emailChanged) {
+            update.set(User::getEmailVerified, 0);
+            user.setEmailVerified(0);
+        }
+        userMapper.update(null, update);
 
         auditService.record(userId, null, AuditService.Action.PROFILE_UPDATE,
                 "用户名: " + username, ip);

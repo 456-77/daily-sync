@@ -46,12 +46,30 @@ public class SyncService {
      */
     @Transactional
     public SyncPushResponse push(Long vaultId, SyncPushRequest req) {
+        Vault vault = vaultMapper.selectById(vaultId);
+        boolean encrypted = VaultService.isEncrypted(vault);
         // 先整体校验再动手：任何一条不合法，整批拒绝，不产生半截变更
         Set<String> seenPaths = new HashSet<>();
         for (SyncPushRequest.Item item : req.items()) {
             validatePath(item.path());
             if (!item.deleted() && item.content() == null) {
                 throw new BizException(HttpStatus.BAD_REQUEST, "path: " + item.path() + " 缺少 content");
+            }
+            if (!item.deleted()) {
+                // 0.40.24「仓库加密访问」：加密仓库只收密文信封（旧客户端推明文会打穿端到端
+                // 加密——直接 400 让人升级/关闭加密）；非加密仓库维持原 4MB 字符上限。
+                // 解密后的明文上限由客户端在加密前判断（信封上限 12MB 字符，base64 约 ×1.33）。
+                if (encrypted) {
+                    if (!VaultCrypto.isEnvelope(item.content())) {
+                        throw new BizException(HttpStatus.BAD_REQUEST,
+                                "该仓库已开启加密访问，只接受加密内容（请升级到新版客户端或关闭加密）");
+                    }
+                    if (item.content().length() > VaultCrypto.MAX_ENCRYPTED_CONTENT_CHARS) {
+                        throw new BizException(HttpStatus.BAD_REQUEST, "单条加密内容超过上限");
+                    }
+                } else if (item.content().length() > VaultCrypto.MAX_PLAIN_CONTENT_CHARS) {
+                    throw new BizException(HttpStatus.BAD_REQUEST, "单条内容超过 4MB 上限");
+                }
             }
             if (!seenPaths.add(item.path())) {
                 throw new BizException(HttpStatus.BAD_REQUEST, "path: " + item.path() + " 在一次推送中重复出现");
@@ -77,7 +95,6 @@ public class SyncService {
         }
 
         // 幂等核心：整批都是 no-op 时不递增版本号，其他设备不会被无意义唤醒
-        Vault vault = vaultMapper.selectById(vaultId);
         long version = vault.getVersion();
         boolean anyChange = false;
         for (boolean b : changed) {

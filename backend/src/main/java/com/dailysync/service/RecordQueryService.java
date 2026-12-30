@@ -33,7 +33,7 @@ public class RecordQueryService {
 
     /** 某一天的全部记录（含内容，按路径排序）。一天通常只有几篇，不分页。 */
     public List<DailyRecordResponse> listByDate(Long userId, Long vaultId, LocalDate date) {
-        vaultService.ownedVault(userId, vaultId);
+        vaultService.ownedVaultForWeb(userId, vaultId);
         List<DailyRecord> rows = recordMapper.selectList(new QueryWrapper<DailyRecord>()
                 .eq("vault_id", vaultId)
                 .eq("deleted", 0)
@@ -51,7 +51,7 @@ public class RecordQueryService {
      */
     public List<RecordDateCountResponse> dateCounts(Long userId, Long vaultId,
                                                     LocalDate from, LocalDate to) {
-        Vault vault = vaultService.ownedVault(userId, vaultId);
+        Vault vault = vaultService.ownedVaultForWeb(userId, vaultId);
         LocalDate end = to != null ? to : LocalDate.now();
         LocalDate start = from != null ? from : end.minusDays(180);
         List<java.util.Map<String, Object>> maps = recordMapper.selectMaps(new QueryWrapper<DailyRecord>()
@@ -78,7 +78,7 @@ public class RecordQueryService {
      * 将来量大了再考虑像 record_date 那样落一列。
      */
     public List<WeeklyRecordResponse> listWeekly(Long userId, Long vaultId) {
-        vaultService.ownedVault(userId, vaultId);
+        vaultService.ownedVaultForWeb(userId, vaultId);
         List<DailyRecord> rows = recordMapper.selectList(new QueryWrapper<DailyRecord>()
                 .eq("vault_id", vaultId)
                 .eq("deleted", 0));
@@ -97,7 +97,7 @@ public class RecordQueryService {
      * 路径倒序：日记路径以日期开头，倒序即最新的在最前。
      */
     public List<RecordIndexResponse> listIndex(Long userId, Long vaultId) {
-        vaultService.ownedVault(userId, vaultId);
+        vaultService.ownedVaultForWeb(userId, vaultId);
         List<DailyRecord> rows = recordMapper.selectList(new QueryWrapper<DailyRecord>()
                 .select("id", "path", "record_date", "updated_at")
                 .eq("vault_id", vaultId)
@@ -113,7 +113,7 @@ public class RecordQueryService {
      * 走唯一键 (vault_id, path)，是索引查询；不存在或已删除一律 404。
      */
     public DailyRecordResponse getByPath(Long userId, Long vaultId, String path) {
-        vaultService.ownedVault(userId, vaultId);
+        vaultService.ownedVaultForWeb(userId, vaultId);
         DailyRecord row = recordMapper.selectOne(new QueryWrapper<DailyRecord>()
                 .eq("vault_id", vaultId)
                 .eq("path", path)

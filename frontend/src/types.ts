@@ -10,6 +10,8 @@ export interface VaultInfo {
   id: number;
   name: string;
   version: number;
+  /** 0.40.24 仓库加密访问：true=云端端到端加密（网页端不支持查看，提示用客户端） */
+  encrypted?: boolean;
   createdAt: string;
 }
 

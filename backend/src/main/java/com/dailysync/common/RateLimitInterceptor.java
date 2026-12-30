@@ -68,7 +68,10 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         // 用原始串分桶时，/api/v1/%61uth/login 会命中登录接口却落进「sync」桶
         // （120/分钟），把 10/分钟防爆破削成 12 倍（2026-11-29 安全审计）。
         String path = RequestPaths.decodedPath(request);
-        boolean authApi = path.startsWith("/api/v1/auth/");
+        // 0.40.24：两个发验证码邮件入口按 auth 桶（10/分钟/IP）限流，防刷邮件
+        boolean authApi = path.startsWith("/api/v1/auth/")
+                || path.equals("/api/v1/me/email/send-code")
+                || path.equals("/api/v1/me/vault-recovery/send-code");
         boolean attachmentApi = path.startsWith("/api/v1/sync/attachments")
                 || VAULT_ATTACHMENT.matcher(path).matches()
                 // M9 安装包下载：同为百兆级大文件入口，与附件同桶

@@ -35,5 +35,10 @@ public class Vault {
      * 邮箱验证码通过后可解出 —— 「邮箱托管恢复」的落点（降级 E2EE，按用户选择）。
      */
     private String recoveryBlob;
+    /**
+     * 离线恢复密钥包裹（0.40.28）：客户端用随机恢复密钥派生 KEK 包裹 DEK 的 JSON，
+     * 服务端只存不解析——忘记密码且收不到邮箱验证码时，客户端凭离线保存的恢复密钥解出 DEK。
+     */
+    private String recoveryKeyBlob;
     private LocalDateTime createdAt;
 }

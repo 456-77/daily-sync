@@ -98,6 +98,23 @@ public final class VaultCrypto {
                 && keyBlob.contains("\"wrapped\"");
     }
 
+    /**
+     * 离线恢复密钥包裹基本形状校验（0.40.28）：与 `qnVaultKey` 同构的 `qnRecoveryKey` JSON，
+     * 服务端只挡垃圾/空串/超大值，不解析内容。
+     */
+    public static boolean looksLikeRecoveryKeyBlob(String blob) {
+        if (blob == null || blob.isEmpty()) {
+            return false;
+        }
+        if (blob.length() < 60 || blob.length() > 8192) {
+            return false;
+        }
+        return blob.startsWith("{") && blob.endsWith("}")
+                && blob.contains("\"qnRecoveryKey\"")
+                && blob.contains("\"salt\"")
+                && blob.contains("\"wrapped\"");
+    }
+
     /** 托管恢复包裹的 AAD：绑定仓库 id（防止把 A 仓库的 recovery_blob 挪到 B 仓库使用）。 */
     private static byte[] recoveryAad(long vaultId) {
         return ("qn-recovery-v1|" + vaultId).getBytes(StandardCharsets.UTF_8);

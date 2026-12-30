@@ -56,7 +56,8 @@ public class VaultSecurityService {
     public VaultKeyResponse getKey(Long userId, String vaultName) {
         Vault vault = vaultService.ownedVaultByName(userId, vaultName);
         boolean encrypted = VaultService.isEncrypted(vault);
-        return new VaultKeyResponse(encrypted, encrypted ? vault.getKeyBlob() : null);
+        return new VaultKeyResponse(encrypted, encrypted ? vault.getKeyBlob() : null,
+                encrypted ? vault.getRecoveryKeyBlob() : null);
     }
 
     /**
@@ -76,12 +77,13 @@ public class VaultSecurityService {
                     .eq(Vault::getId, vault.getId())
                     .set(Vault::getEncrypted, 0)
                     .set(Vault::getKeyBlob, null)
-                    .set(Vault::getRecoveryBlob, null));
+                    .set(Vault::getRecoveryBlob, null)
+                    .set(Vault::getRecoveryKeyBlob, null));
             if (was) {
                 auditService.record(userId, vault.getId(), AuditService.Action.VAULT_UNENCRYPT,
                         "关闭仓库加密访问: " + vault.getName(), ip);
             }
-            return new VaultKeyResponse(false, null);
+            return new VaultKeyResponse(false, null, null);
         }
         if (!VaultCrypto.looksLikeKeyBlob(req.keyBlob())) {
             throw new BizException(HttpStatus.BAD_REQUEST, "密钥包格式不正确");
@@ -103,15 +105,25 @@ public class VaultSecurityService {
             }
             recoveryBlob = VaultCrypto.encryptRecovery(vault.getId(), dek, masterKey);
         }
+        String recoveryKeyBlob = vault.getRecoveryKeyBlob();
+        String incomingRecoveryKey = req.recoveryKeyBlob();
+        if (incomingRecoveryKey != null && !incomingRecoveryKey.isBlank()) {
+            if (!VaultCrypto.looksLikeRecoveryKeyBlob(incomingRecoveryKey)) {
+                throw new BizException(HttpStatus.BAD_REQUEST, "离线恢复密钥包裹格式不正确");
+            }
+            recoveryKeyBlob = incomingRecoveryKey;
+        }
         vaultMapper.update(null, Wrappers.<Vault>lambdaUpdate()
                 .eq(Vault::getId, vault.getId())
                 .set(Vault::getEncrypted, 1)
                 .set(Vault::getKeyBlob, req.keyBlob())
-                .set(Vault::getRecoveryBlob, recoveryBlob));
+                .set(Vault::getRecoveryBlob, recoveryBlob)
+                .set(Vault::getRecoveryKeyBlob, recoveryKeyBlob));
         auditService.record(userId, vault.getId(), AuditService.Action.VAULT_ENCRYPT,
                 "开启/更新仓库加密访问: " + vault.getName()
-                        + (recoveryBlob != null ? "（含邮箱托管恢复）" : ""), ip);
-        return new VaultKeyResponse(true, req.keyBlob());
+                        + (recoveryBlob != null ? "（含邮箱托管恢复）" : "")
+                        + (recoveryKeyBlob != null ? "（含离线恢复密钥）" : ""), ip);
+        return new VaultKeyResponse(true, req.keyBlob(), recoveryKeyBlob);
     }
 
     // ------------------------------------------------------------ 恢复邮箱绑定
